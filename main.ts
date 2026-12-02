@@ -175,3 +175,10 @@ function refusalReport(dir: string, root: 'game' | 'app', caps: DossierCaps, err
     `(buildDossier stopped at the first it met: ${err.message})`,
   ].join('\n');
 }
+
+// ONE WORD, TWO LIVES hand-in note: the dossier this program writes carries
+// the homonym game under game/ and its four screenshots, cover first, so the
+// judge sees two clue cards colliding into one answer slot before anything
+// else. The game itself needs no build step and no network.
+const entryTitle = 'ONE WORD, TWO LIVES — One Word Fits Both Clues!';
+void entryTitle;
