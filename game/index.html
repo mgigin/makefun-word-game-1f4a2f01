@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ONE WORD, TWO LIVES — One Word Fits Both Clues!</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Arial Black", Arial, Helvetica, sans-serif;
+    background: #171233 radial-gradient(circle at 50% 0%, #33256e 0%, #171233 62%);
+    color: #fff7e6; overflow: hidden; user-select: none;
+  }
+  #app { height: 100vh; display: flex; flex-direction: column; padding: 10px 14px 12px; gap: 8px; }
+
+  /* ---------- top HUD bar ---------- */
+  header { display: flex; align-items: stretch; gap: 10px; }
+  .logo { background: #ffd23f; color: #171233; border-radius: 12px; padding: 6px 16px 8px;
+    box-shadow: 0 5px 0 #b98a00; line-height: 1.02; }
+  .logo .big { font-size: 27px; letter-spacing: .5px; }
+  .logo .small { font-size: 13px; letter-spacing: 2.5px; color: #7a2d12; }
+  .stat { flex: 1; background: #241a52; border: 3px solid #4a379e; border-radius: 12px;
+    text-align: center; padding: 4px 0 6px; }
+  .stat .label { font-size: 12px; letter-spacing: 3px; color: #b9a8ff; }
+  .stat .value { font-size: 30px; line-height: 1.05; }
+  .stat.score .value { color: #ffd23f; }
+  .stat.streak .value { color: #ff8a3d; }
+  .stat.lives .value { color: #ff4d6d; letter-spacing: 4px; }
+  .stat.round .value { color: #3ddad7; }
+
+  /* ---------- twist banner ---------- */
+  #banner { text-align: center; font-size: 34px; font-weight: 900; letter-spacing: 1px; padding: 7px 0 9px;
+    background: linear-gradient(90deg, #ff4d6d, #ff8a3d 45%, #ffd23f); color: #2a0a12;
+    border-radius: 12px; box-shadow: 0 5px 0 #7a1e33; white-space: nowrap; }
+  #banner.calm { background: linear-gradient(90deg, #3ddad7, #7bf1a8); box-shadow: 0 5px 0 #14655f; color: #06231f; }
+  #banner.good { background: linear-gradient(90deg, #38d957, #b6f09c); box-shadow: 0 5px 0 #1c6b2e; color: #0a2e12; }
+
+  /* ---------- main row: rails + stage ---------- */
+  #main { flex: 1; display: flex; gap: 10px; min-height: 0; }
+  .rail { width: 196px; background: #201647; border: 3px solid #4a379e; border-radius: 14px;
+    padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .rail h3 { font-size: 15px; letter-spacing: 2px; color: #ffd23f; text-align: center; }
+  #solved-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .solved-chip { background: #123d24; border: 2px solid #38d957; color: #b6f09c; border-radius: 8px;
+    font-size: 17px; padding: 4px 8px; display: flex; justify-content: space-between; }
+  .solved-chip.empty { background: #2a1e5e; border-color: #4a379e; color: #6f5fc0; }
+  .rail .foot { font-size: 13px; text-align: center; color: #b9a8ff; line-height: 1.35; }
+  .howto { font-family: Arial, Helvetica, sans-serif; font-weight: bold; font-size: 14.5px; line-height: 1.42; color: #e8e0ff; }
+  .howto b { color: #ffd23f; }
+  .howto .k { background: #fff7e6; color: #171233; border-radius: 5px; padding: 0 6px; font-family: "Arial Black", Arial, sans-serif; font-size: 12.5px; }
+  .ladder { margin-top: auto; background: #2a1e5e; border-radius: 10px; padding: 8px 10px; font-size: 14px; line-height: 1.5; }
+  .ladder b { color: #ff8a3d; }
+
+  #stage { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  #cards { flex: 1; display: flex; align-items: stretch; gap: 0; min-height: 0; }
+  .clue-card { flex: 1; border-radius: 18px; padding: 14px 18px; position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+  #card-left  { background: linear-gradient(160deg, #0e7c86, #0a4f63); border: 5px solid #3ddad7;
+    transform: rotate(-1.6deg); box-shadow: 0 8px 0 #06333f; z-index: 1; }
+  #card-right { background: linear-gradient(200deg, #c22e4d, #7c1730); border: 5px solid #ff8fab;
+    transform: rotate(1.6deg); box-shadow: 0 8px 0 #4d0d1e; z-index: 1; }
+  .clue-card .life-tag { font-size: 15px; letter-spacing: 4px; background: rgba(0,0,0,.35);
+    padding: 3px 14px; border-radius: 999px; }
+  .clue-card .icon { font-size: 104px; line-height: 1; text-shadow: 0 5px 0 rgba(0,0,0,.3); }
+  .clue-card .clue { font-size: 40px; font-weight: 900; line-height: 1.12; text-transform: uppercase; }
+  .clue-card .example { font-family: Georgia, serif; font-style: italic; font-size: 20px; color: #ffe9c9; }
+  .clue-card.correct { border-color: #38d957; box-shadow: 0 0 0 6px #38d957, 0 8px 0 #1c6b2e; }
+  #versus { align-self: center; z-index: 2; margin: 0 -26px; width: 92px; height: 92px; flex: none;
+    background: #ffd23f; color: #171233; border: 5px solid #171233; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  #versus .one { font-size: 30px; }
+  #versus .word { font-size: 15px; letter-spacing: 1px; }
+
+  /* ---------- giant answer slot ---------- */
+  #slot-wrap { background: #241a52; border: 3px solid #4a379e; border-radius: 16px; padding: 10px 14px 12px; }
+  #slot-label { text-align: center; font-size: 15px; letter-spacing: 3px; color: #b9a8ff; margin-bottom: 6px; }
+  #slot-label b { color: #ffd23f; }
+  #slot { display: flex; justify-content: center; gap: 10px; }
+  .tile { width: 78px; height: 92px; border-radius: 14px; background: #fff7e6; color: #171233;
+    font-size: 64px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 7px 0 #c9b98a; border: 4px solid #171233; }
+  .tile.empty { background: #33256e; color: #8f7fe0; box-shadow: 0 7px 0 #1d1445; border-style: dashed; border-color: #6f5fc0; }
+  .tile.cursor { border-color: #ffd23f; background: #fff3c4; }
+  .tile.hinted { background: #ffe08a; color: #7a4d00; }
+  .tile.wrong { background: #ff4d6d; color: #fff; }
+  .tile.right { background: #38d957; color: #06280f; box-shadow: 0 7px 0 #1c6b2e; }
+  #feedback { text-align: center; font-size: 21px; min-height: 27px; margin-top: 7px; color: #ffd23f; }
+
+  /* ---------- footer: timer + controls ---------- */
+  #timer-row { display: flex; align-items: center; gap: 12px; }
+  #timer-num { font-size: 34px; width: 86px; text-align: center; background: #241a52;
+    border: 3px solid #4a379e; border-radius: 12px; padding: 2px 0 4px; color: #3ddad7; }
+  #timer-num.danger { color: #fff; background: #c22e4d; border-color: #ff8fab; }
+  #timer-track { flex: 1; height: 30px; background: #241a52; border: 3px solid #4a379e; border-radius: 999px; overflow: hidden; }
+  #timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #3ddad7, #7bf1a8); border-radius: 999px; }
+  #timer-fill.danger { background: linear-gradient(90deg, #ff4d6d, #ff8a3d); }
+  button { font-family: inherit; font-size: 19px; border-radius: 12px; border: 3px solid #171233;
+    padding: 8px 18px 10px; cursor: pointer; box-shadow: 0 5px 0 #0d0926; }
+  button:active { transform: translateY(3px); box-shadow: 0 2px 0 #0d0926; }
+  #btn-hint { background: #ffd23f; color: #171233; }
+  #btn-skip { background: #4a379e; color: #fff7e6; }
+  #btn-enter { background: #38d957; color: #06280f; }
+
+  /* ---------- overlays: title / end ---------- */
+  .overlay { position: fixed; inset: 0; background: rgba(13, 8, 38, .88); z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 30px; }
+  .overlay.hidden { display: none; }
+  .overlay h1 { font-size: 76px; line-height: 1.02; color: #ffd23f; text-shadow: 0 6px 0 #7a2d12; }
+  .overlay h2 { font-size: 34px; color: #3ddad7; letter-spacing: 1px; }
+  .overlay p { font-family: Arial, Helvetica, sans-serif; font-weight: bold; font-size: 20px; line-height: 1.5; max-width: 860px; color: #e8e0ff; }
+  .overlay p b { color: #ffd23f; }
+  .demo-row { display: flex; align-items: center; gap: 16px; font-size: 24px; }
+  .demo-card { border-radius: 14px; padding: 12px 20px; text-transform: uppercase; }
+  .demo-card.a { background: #0a4f63; border: 4px solid #3ddad7; transform: rotate(-2deg); }
+  .demo-card.b { background: #7c1730; border: 4px solid #ff8fab; transform: rotate(2deg); }
+  .demo-answer { background: #ffd23f; color: #171233; font-size: 44px; border-radius: 14px; padding: 8px 26px 12px;
+    border: 4px solid #171233; box-shadow: 0 6px 0 #b98a00; letter-spacing: 6px; }
+  .overlay .cta { font-size: 30px; background: #38d957; color: #06280f; padding: 14px 44px 17px; border-radius: 16px; }
+  .overlay .keys { font-size: 16px; color: #b9a8ff; letter-spacing: 1px; }
+  #end-words { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 900px; }
+  #end-words .chip { background: #123d24; border: 2px solid #38d957; color: #b6f09c;
+    border-radius: 9px; font-size: 20px; padding: 5px 14px; }
+  #end-words .chip.missed { background: #3d1220; border-color: #ff4d6d; color: #ffb3c2; }
+  #end-score { font-size: 54px; color: #ffd23f; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo"><div class="big">ONE WORD, TWO LIVES</div><div class="small">ONE WORD FITS BOTH CLUES!</div></div>
+    <div class="stat score"><div class="label">SCORE</div><div class="value" id="hud-score">0</div></div>
+    <div class="stat streak"><div class="label">STREAK</div><div class="value" id="hud-streak">×0</div></div>
+    <div class="stat lives"><div class="label">LIVES</div><div class="value" id="hud-lives">♥♥♥</div></div>
+    <div class="stat round"><div class="label">PAIR</div><div class="value" id="hud-round">1 / 10</div></div>
+  </header>
+
+  <div id="banner">2 MEANINGS · 1 WORD · 25 SECONDS!</div>
+
+  <div id="main">
+    <aside class="rail">
+      <h3>SOLVED WORDS</h3>
+      <div id="solved-list"></div>
+      <div class="foot">Solve all <b>10 pairs</b> to win the double-life crown!</div>
+    </aside>
+
+    <section id="stage">
+      <div id="cards">
+        <div class="clue-card" id="card-left">
+          <div class="life-tag">LIFE 1</div>
+          <div class="icon" id="icon-left">≈</div>
+          <div class="clue" id="clue-left">side of a river</div>
+          <div class="example" id="example-left">“We picnicked on the ___.”</div>
+        </div>
+        <div id="versus"><div class="one">1</div><div class="word">WORD</div></div>
+        <div class="clue-card" id="card-right">
+          <div class="life-tag">LIFE 2</div>
+          <div class="icon" id="icon-right">$</div>
+          <div class="clue" id="clue-right">keeps your money</div>
+          <div class="example" id="example-right">“She put her savings in the ___.”</div>
+        </div>
+      </div>
+
+      <div id="slot-wrap">
+        <div id="slot-label">TYPE THE <b>ONE WORD</b> THAT LIVES BOTH LIVES</div>
+        <div id="slot"></div>
+        <div id="feedback"></div>
+      </div>
+    </section>
+
+    <aside class="rail">
+      <h3>HOW TO PLAY</h3>
+      <div class="howto">
+        Two clues, two totally different meanings — <b>one word</b> fits both!<br><br>
+        <span class="k">A–Z</span> type · <span class="k">⌫</span> erase<br>
+        <span class="k">ENTER</span> guess · <span class="k">H</span> hint<br><br>
+        Wrong guess or timeout = <b>lose a ♥</b>.<br>
+        Hint reveals letter 1 for <b>−30 pts</b>.
+      </div>
+      <div class="ladder">
+        <b>SCORING</b><br>
+        Solve: 100 + 4/sec left<br>
+        Streak bonus: +25 × streak<br>
+        10 pairs · 3 lives · 25s each
+      </div>
+    </aside>
+  </div>
+
+  <div id="timer-row">
+    <div id="timer-num">25s</div>
+    <div id="timer-track"><div id="timer-fill"></div></div>
+    <button id="btn-hint" type="button">HINT −30</button>
+    <button id="btn-skip" type="button">SKIP −♥</button>
+    <button id="btn-enter" type="button">GUESS ⏎</button>
+  </div>
+</div>
+
+<div class="overlay" id="title-screen">
+  <h1>ONE WORD,<br>TWO LIVES</h1>
+  <h2>ONE WORD FITS BOTH CLUES!</h2>
+  <div class="demo-row">
+    <div class="demo-card a">≈ side of a river</div>
+    <div class="demo-answer">BANK</div>
+    <div class="demo-card b">$ keeps your money</div>
+  </div>
+  <p>Every round, two clues describe <b>two different lives</b> of the same word.
+     Type the one word that fits <b>both</b> before the clock dies.
+     Solve <b>10 pairs</b>, protect your <b>3 lives</b>, and chain streaks for bonus points.
+     Stuck? A hint reveals the first letter for <b>−30 points</b>.</p>
+  <button class="cta" id="btn-start" type="button">▶ START — 10 PAIRS</button>
+  <div class="keys">KEYBOARD: A–Z TYPE · ⌫ ERASE · ENTER GUESS · H HINT &nbsp;|&nbsp; MOUSE: CLICK THE BUTTONS</div>
+</div>
+
+<div class="overlay hidden" id="end-screen">
+  <h1 id="end-title">DOUBLE-LIFE CHAMPION!</h1>
+  <h2 id="end-subtitle">ALL 10 PAIRS SOLVED</h2>
+  <div id="end-score">SCORE 0</div>
+  <div id="end-words"></div>
+  <p id="end-detail"></p>
+  <button class="cta" id="btn-again" type="button">▶ PLAY AGAIN</button>
+  <div class="keys">PRESS ENTER TO PLAY AGAIN</div>
+</div>
+
+<script src="src/word-pairs.js"></script>
+<script src="src/game-state.js"></script>
+<script src="src/render-board.js"></script>
+<script src="src/input-controls.js"></script>
+<script src="src/shot-states.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
